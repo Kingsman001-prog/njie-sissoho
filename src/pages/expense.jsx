@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useCallback } from 'react'
+import { supabase } from '../database/supabase'
 import '../style/expense.css'
 
 const money = (n) => 'D ' + Number(n || 0).toLocaleString()
@@ -6,54 +7,8 @@ const usd = (n) => '$ ' + Number(n || 0).toLocaleString(undefined, { maximumFrac
 const today = () => new Date().toISOString().slice(0, 10)
 const thisMonth = () => new Date().toISOString().slice(0, 7)
 const COLORS = ['#0f2043','#c9a227','#16a34a','#2563eb','#dc2626','#9333ea','#ea580c','#0891b2','#65a30d','#db2777']
-
-const CATEGORIES = [
-  'Office Supplies','Software','Marketing','Travel','Equipment','Utilities',
-  'Professional Service','Rent','Administration & compliance','Payroll',
-  'Transportation','Meals','Other'
-]
-
-const SEED_EXPENSES = [
-  { id: 1, date: '2026-12-01', vendor: '', description: 'shop', category: 'Rent', payment: 'Cash', amount: 325000, paid: 250000, balance: 75000, month: '2026-12', notes: '' },
-  { id: 2, date: '2026-12-09', vendor: '', description: 'small corner office', category: 'Equipment', payment: 'Cash', amount: 66000, paid: 35000, balance: 31000, month: '2026-12', notes: '' },
-  { id: 3, date: '2026-12-09', vendor: '', description: 'laptop', category: 'Equipment', payment: 'Cash', amount: 20000, paid: 20000, balance: 0, month: '2026-12', notes: '' },
-  { id: 4, date: '2026-12-09', vendor: '', description: 'Banner', category: 'Marketing', payment: 'Cash', amount: 7500, paid: 5000, balance: 2500, month: '2026-12', notes: '' },
-  { id: 5, date: '2026-12-12', vendor: 'Muhammed Sankoh', description: 'computer software', category: 'Software', payment: 'Cash', amount: 29000, paid: 29000, balance: 0, month: '2026-12', notes: '' },
-  { id: 6, date: '2026-12-12', vendor: '', description: 'Taxi', category: 'Transportation', payment: 'Cash', amount: 500, paid: 500, balance: 0, month: '2026-12', notes: '' },
-  { id: 7, date: '2026-12-12', vendor: '', description: 'phone', category: 'Equipment', payment: 'Cash', amount: 600, paid: 600, balance: 0, month: '2026-12', notes: '' },
-  { id: 8, date: '2026-12-12', vendor: 'Sarjo Njie', description: 'Paint shop', category: 'Rent', payment: 'Cash', amount: 4500, paid: 4500, balance: 0, month: '2026-12', notes: '' },
-]
-
-const SEED_PRODUCTS = [
-  { id: 1, name: '005 (180*200*30)', wholesale: 13500, retail: 15500, receive: 257, openingSale: 10 },
-  { id: 2, name: '068 (180*200*30)', wholesale: 14000, retail: 16000, receive: 257, openingSale: 0 },
-  { id: 3, name: '032 (180*200*30)', wholesale: 14500, retail: 16500, receive: 233, openingSale: 0 },
-  { id: 4, name: '005 (190*200*30)', wholesale: 0, retail: 0, receive: 7, openingSale: 0 },
-  { id: 5, name: '068 (190*200*30)', wholesale: 0, retail: 0, receive: 7, openingSale: 0 },
-  { id: 6, name: '032 (190*200*30)', wholesale: 0, retail: 0, receive: 8, openingSale: 0 },
-  { id: 7, name: '005 (200*200*30)', wholesale: 0, retail: 0, receive: 7, openingSale: 0 },
-  { id: 8, name: '068 (200*200*30)', wholesale: 0, retail: 0, receive: 7, openingSale: 0 },
-  { id: 9, name: '032 (200*200*30)', wholesale: 0, retail: 0, receive: 8, openingSale: 0 },
-]
-
-const SEED_PURCHASES = [
-  { id: 1, date: '2026-10-19', vendor: '', invoice: 'XZX260930J', product: '005 (180*200*30)', payment: 'Bank Transfer', perUnit: 49.44, qty: 257, amount: 12706, paid: 12706, month: '2026-10', shipment: 2300, loading: 0, offloading: 0, clearing: 2223 },
-  { id: 2, date: '2026-10-19', vendor: '', invoice: 'XZX260930J', product: '068 (180*200*30)', payment: 'Bank Transfer', perUnit: 50.44, qty: 257, amount: 12963, paid: 12963, month: '2026-10', shipment: 2300, loading: 0, offloading: 0, clearing: 2222 },
-  { id: 3, date: '2026-10-19', vendor: '', invoice: 'XZX260930J', product: '032 (180*200*30)', payment: 'Bank Transfer', perUnit: 51.44, qty: 258, amount: 13272, paid: 13272, month: '2026-10', shipment: 2300, loading: 0, offloading: 27, clearing: 2222 },
-  { id: 4, date: '2026-10-19', vendor: '', invoice: 'XZX260930J', product: '005 (190*200*30)', payment: 'Bank Transfer', perUnit: 50.44, qty: 7, amount: 353, paid: 353, month: '2026-10', shipment: 0, loading: 0, offloading: 8, clearing: 0 },
-  { id: 5, date: '2026-10-19', vendor: '', invoice: 'XZX260930J', product: '068 (190*200*30)', payment: 'Bank Transfer', perUnit: 52.72, qty: 7, amount: 369, paid: 369, month: '2026-10', shipment: 0, loading: 0, offloading: 8, clearing: 0 },
-  { id: 6, date: '2026-10-19', vendor: '', invoice: 'XZX260930J', product: '032 (190*200*30)', payment: 'Bank Transfer', perUnit: 53.72, qty: 8, amount: 430, paid: 430, month: '2026-10', shipment: 0, loading: 0, offloading: 8, clearing: 0 },
-  { id: 7, date: '2026-10-19', vendor: '', invoice: 'XZX260930J', product: '005 (200*200*30)', payment: 'Bank Transfer', perUnit: 54.46, qty: 7, amount: 381, paid: 381, month: '2026-10', shipment: 0, loading: 0, offloading: 8, clearing: 0 },
-  { id: 8, date: '2026-10-19', vendor: '', invoice: 'XZX260930J', product: '068 (200*200*30)', payment: 'Bank Transfer', perUnit: 55.46, qty: 7, amount: 388, paid: 388, month: '2026-10', shipment: 0, loading: 0, offloading: 8, clearing: 0 },
-  { id: 9, date: '2026-10-19', vendor: '', invoice: 'XZX260930J', product: '032 (200*200*30)', payment: 'Bank Transfer', perUnit: 56.46, qty: 8, amount: 452, paid: 452, month: '2026-10', shipment: 0, loading: 0, offloading: 8, clearing: 0 },
-]
-
-function load(key, seed) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key))
-    return saved && saved.length ? saved : seed
-  } catch { return seed }
-}
+const CATEGORIES = ['Office Supplies','Software','Marketing','Travel','Equipment','Utilities',
+  'Professional Service','Rent','Administration & compliance','Payroll','Transportation','Meals','Other']
 
 function exportCSV(filename, rows) {
   if (!rows.length) return alert('No data to export')
@@ -70,43 +25,120 @@ function exportCSV(filename, rows) {
 const purchaseTotalCost = (p) =>
   +p.amount + (+p.shipment || 0) + (+p.loading || 0) + (+p.offloading || 0) + (+p.clearing || 0)
 
-export default function Expense() {
+export default function Expense({ user, onLogout }) {
   const [page, setPage] = useState('dashboard')
   const [search, setSearch] = useState('')
   const [filterMonth, setFilterMonth] = useState('')
   const [filterPayment, setFilterPayment] = useState('')
+  const [loading, setLoading] = useState(true)
 
-  const [expenses, setExpenses] = useState(() => load('ns-expenses-v4', SEED_EXPENSES))
-  const [products] = useState(() => load('ns-products-v1', SEED_PRODUCTS))
-  const [sales] = useState(() => load('ns-sales-v1', []))
-  const [purchases, setPurchases] = useState(() => load('ns-purchases-v2', SEED_PURCHASES))
+  const [expenses, setExpenses] = useState([])
+  const [purchases, setPurchases] = useState([])
+  const [products, setProducts] = useState([])
+  const [movements, setMovements] = useState([])
+  const [payables, setPayables] = useState([])
 
-  useEffect(() => localStorage.setItem('ns-expenses-v4', JSON.stringify(expenses)), [expenses])
-  useEffect(() => localStorage.setItem('ns-purchases-v2', JSON.stringify(purchases)), [purchases])
+  const loadAll = useCallback(async () => {
+    setLoading(true)
+    const [e, pu, pr, m, pa] = await Promise.all([
+      supabase.from('expenses').select('*').order('id', { ascending: false }),
+      supabase.from('purchases').select('*').order('id', { ascending: false }),
+      supabase.from('products').select('*').order('id'),
+      supabase.from('movements').select('*').order('id'),
+      supabase.from('payables').select('*').order('id'),
+    ])
+
+    if (e.error) console.error(e.error)
+    if (pu.error) console.error(pu.error)
+    if (pr.error) console.error(pr.error)
+    if (m.error) console.error(m.error)
+    if (pa.error) console.error(pa.error)
+
+    if (e.data) setExpenses(e.data.map(x => ({
+      ...x, amount: +x.amount, paid: +x.paid, balance: +x.amount - +x.paid
+    })))
+    if (pu.data) setPurchases(pu.data.map(x => ({
+      id: x.id, date: x.date, vendor: x.vendor, invoice: x.invoice,
+      product: x.product, payment: x.payment, perUnit: +x.per_unit,
+      qty: +x.qty, amount: +x.amount, paid: +x.paid, month: x.month,
+      shipment: +x.shipment, loading: +x.loading,
+      offloading: +x.offloading, clearing: +x.clearing
+    })))
+    if (pr.data) setProducts(pr.data)
+    if (m.data) setMovements(m.data)
+    if (pa.data) setPayables(pa.data)
+    setLoading(false)
+  }, [])
+
+  useEffect(() => { loadAll() }, [loadAll])
+
+  const addExpense = async (form) => {
+    const { error } = await supabase.from('expenses').insert([{
+      date: form.date, vendor: form.vendor, description: form.description,
+      category: form.category.trim(), payment: form.payment,
+      amount: Number(form.amount), paid: Number(form.paid || 0),
+      month: form.month, notes: form.notes, created_by: user?.name || ''
+    }])
+    if (error) return alert('Failed: ' + error.message)
+    alert('Expense saved to database')
+    loadAll()
+  }
+
+  const deleteExpense = async (id) => {
+    if (!confirm('Delete this expense?')) return
+    const { error } = await supabase.from('expenses').delete().eq('id', id)
+    if (error) return alert('Failed: ' + error.message)
+    loadAll()
+  }
+
+  const addPurchase = async (form, amount) => {
+    const { error } = await supabase.from('purchases').insert([{
+      date: form.date, vendor: form.vendor, invoice: form.invoice,
+      product: form.product.trim(), payment: form.payment,
+      per_unit: Number(form.perUnit), qty: Number(form.qty),
+      amount: Math.round(amount), paid: Number(form.paid || 0),
+      month: form.month, shipment: Number(form.shipment || 0),
+      loading: Number(form.loading || 0), offloading: Number(form.offloading || 0),
+      clearing: Number(form.clearing || 0), created_by: user?.name || ''
+    }])
+    if (error) return alert('Failed: ' + error.message)
+    alert('Purchase saved to database')
+    loadAll()
+  }
+
+  const deletePurchase = async (id) => {
+    if (!confirm('Delete this purchase?')) return
+    const { error } = await supabase.from('purchases').delete().eq('id', id)
+    if (error) return alert('Failed: ' + error.message)
+    loadAll()
+  }
 
   const stock = products.map(p => {
-    const sold = p.openingSale + sales.filter(s => s.product === p.name)
-      .reduce((sum, s) => sum + +s.qty, 0)
-    const balance = p.receive - sold
-    return { ...p, sold, balance, stockValue: balance * p.wholesale }
+    const list = movements.filter(m => m.product_id === p.id)
+    const receive = list.filter(m => m.type === 'IN').reduce((s, m) => s + +m.quantity, 0)
+    const sold = list.filter(m => m.type === 'OUT').reduce((s, m) => s + +m.quantity, 0)
+    const balance = receive - sold
+    return {
+      ...p, name: `${p.code} (${p.size})`, receive, sold, balance,
+      stockValue: balance * (+p.wholesale || 0)
+    }
   })
 
   const totals = useMemo(() => {
     const expAmount = expenses.reduce((s, e) => s + +e.amount, 0)
     const expPaid = expenses.reduce((s, e) => s + +e.paid, 0)
-    const salesAmount = sales.reduce((s, e) => s + +e.amount, 0)
-    const salesPaid = sales.reduce((s, e) => s + +e.paid, 0)
+    const salesPaid = payables.reduce((s, e) => s + +e.amount, 0)
     const purchaseCost = purchases.reduce((s, p) => s + purchaseTotalCost(p), 0)
     const cash = expenses.filter(e => e.payment === 'Cash').reduce((s, e) => s + +e.paid, 0)
     const bank = expenses.filter(e => e.payment === 'Bank Transfer').reduce((s, e) => s + +e.paid, 0)
     return {
       expAmount, expPaid, expBalance: expAmount - expPaid,
-      salesAmount, salesPaid, salesBalance: salesAmount - salesPaid,
+      salesAmount: salesPaid, salesPaid, salesBalance: 0,
       purchaseCost, cash, bank,
       percent: expAmount ? Math.round(expPaid / expAmount * 100) : 0,
       profit: salesPaid - expPaid
     }
-  }, [expenses, sales, purchases])
+  }, [expenses, payables, purchases])
 
   const chartCategories = [...new Map(
     [...CATEGORIES, ...expenses.map(e => e.category).filter(Boolean)]
@@ -132,6 +164,10 @@ export default function Expense() {
     ['reports', '📊 Profit Report'],
   ]
 
+  const initials = user?.name
+    ? user.name.split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase()
+    : 'MS'
+
   return (
     <div className="expencontainer">
       <aside className="sidebar">
@@ -140,37 +176,45 @@ export default function Expense() {
           <div><h3>NJIE & SISSOHO</h3><p>ENTERPRISE</p></div>
         </div>
         <div className="profile">
-          <div className="avatar">MS</div>
-          <div><h4>Muhammed Sankoh</h4><p>Expenses • EMP-8472</p></div>
+          <div className="avatar">{initials}</div>
+          <div><h4>{user?.name || 'Expenses User'}</h4>
+            <p>Expenses • {user?.loginCode || ''}</p></div>
         </div>
         <nav className="menu">
           {menu.map(([key, label]) => (
             <button key={key} className={page === key ? 'active' : ''}
               onClick={() => setPage(key)}>{label}</button>
           ))}
+          <button onClick={loadAll}>↻ Refresh Data</button>
         </nav>
         <div className="sidebar-footer">
           <p>📍 Abuko Highway</p><span>+220 87 799 6485</span>
-          <button className="logbtn">Logout</button>
+          <button className="logbtn" onClick={onLogout}>Logout</button>
         </div>
       </aside>
 
       <main className="right">
         <header className="r-top">
           <div>
-            <p className="greet">Good morning, Muhammed Sankoh</p>
+            <p className="greet">Good morning, {user?.name || 'Expenses User'}</p>
             <p className="work">{new Date().toDateString()}</p>
           </div>
           <div className="exp-handler">
-            <span>MS</span>
-            <div><p className="n">Muhammed Sankoh</p><p>Handling Expenses</p></div>
+            <span>{initials}</span>
+            <div><p className="n">{user?.name || 'Expenses User'}</p><p>Handling Expenses</p></div>
           </div>
         </header>
 
-        {page === 'dashboard' && (
+        {loading && (
+          <div style={{ padding: 20 }}>
+            <div className="panel">Loading data from database...</div>
+          </div>
+        )}
+
+        {!loading && page === 'dashboard' && (
           <DashboardPage
             expenses={expenses} filteredExpenses={filteredExpenses}
-            setExpenses={setExpenses} purchases={purchases} stock={stock}
+            deleteExpense={deleteExpense} purchases={purchases} stock={stock}
             totals={totals} chart={chart}
             search={search} setSearch={setSearch}
             filterMonth={filterMonth} setFilterMonth={setFilterMonth}
@@ -179,18 +223,20 @@ export default function Expense() {
           />
         )}
 
-        {page === 'entry' && (
-          <EntryPage expenses={filteredExpenses} setExpenses={setExpenses}
+        {!loading && page === 'entry' && (
+          <EntryPage expenses={filteredExpenses} addExpense={addExpense}
+            deleteExpense={deleteExpense}
             search={search} setSearch={setSearch}
             filterMonth={filterMonth} setFilterMonth={setFilterMonth}
             filterPayment={filterPayment} setFilterPayment={setFilterPayment} />
         )}
 
-        {page === 'purchase' && (
-          <PurchasePage purchases={purchases} setPurchases={setPurchases} />
+        {!loading && page === 'purchase' && (
+          <PurchasePage purchases={purchases} addPurchase={addPurchase}
+            deletePurchase={deletePurchase} />
         )}
 
-        {page === 'reports' && (
+        {!loading && page === 'reports' && (
           <ReportsPage totals={totals} stock={stock} chart={chart} />
         )}
       </main>
@@ -199,14 +245,13 @@ export default function Expense() {
 }
 
 function DashboardPage({
-  expenses, filteredExpenses, setExpenses, purchases, stock, totals, chart,
+  expenses, filteredExpenses, deleteExpense, purchases, stock, totals, chart,
   search, setSearch, filterMonth, setFilterMonth,
   filterPayment, setFilterPayment, goEntry, goPurchase
 }) {
   const maxChart = Math.max(...chart.map(c => c.total), 1)
   const topCategories = chart.filter(c => c.total > 0).sort((a, b) => b.total - a.total)
   const maxTop = Math.max(...topCategories.map(c => c.total), 1)
-
   const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
   const monthly = monthNames.map((m, i) => ({
     m,
@@ -329,12 +374,14 @@ function DashboardPage({
             <div className="pie" style={{ background: `conic-gradient(${pieGradient})` }}></div>
           </div>
           <div className="summary">
-            {topCategories.map((c, i) => (
-              <div key={c.cat}>
-                <span><i className="dot" style={{ background: COLORS[i % COLORS.length] }}></i>{c.cat}</span>
-                <strong>{totals.expPaid ? Math.round(c.total / totals.expPaid * 100) : 0}%</strong>
-              </div>
-            ))}
+            {topCategories.length === 0
+              ? <div><span>No expense data yet</span><strong>0%</strong></div>
+              : topCategories.map((c, i) => (
+                <div key={c.cat}>
+                  <span><i className="dot" style={{ background: COLORS[i % COLORS.length] }}></i>{c.cat}</span>
+                  <strong>{totals.expPaid ? Math.round(c.total / totals.expPaid * 100) : 0}%</strong>
+                </div>
+              ))}
           </div>
         </div>
       </div>
@@ -343,14 +390,16 @@ function DashboardPage({
         <div className="panel">
           <div className="panel-header"><h3>Top Categories</h3></div>
           <div className="h-bars">
-            {topCategories.map((c, i) => (
-              <div className="h-row" key={c.cat}>
-                <div className="h-top"><span>{c.cat}</span><strong>{money(c.total)}</strong></div>
-                <div className="h-track">
-                  <div style={{ width: (c.total / maxTop * 100) + '%', background: COLORS[i % COLORS.length] }}></div>
+            {topCategories.length === 0
+              ? <p className="small-text">No expense data yet. Add expense in Entry Expenses.</p>
+              : topCategories.map((c, i) => (
+                <div className="h-row" key={c.cat}>
+                  <div className="h-top"><span>{c.cat}</span><strong>{money(c.total)}</strong></div>
+                  <div className="h-track">
+                    <div style={{ width: (c.total / maxTop * 100) + '%', background: COLORS[i % COLORS.length] }}></div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
           </div>
         </div>
 
@@ -361,18 +410,22 @@ function DashboardPage({
               <span><i className="dot gold-dot"></i>Sale</span>
             </div>
           </div>
-          <div className="barchart small-chart">
-            {stock.map(p => (
-              <div className="bar-item" key={p.id} title={`${p.name}: Balance ${p.balance}`}>
-                <span className="bar-value">{p.balance}</span>
-                <div className="bars">
-                  <div className="bar" style={{ height: (p.receive / maxStock * 100) + '%' }}></div>
-                  <div className="bar gold-bar" style={{ height: (p.sold / maxStock * 100) + '%' }}></div>
-                </div>
-                <span className="bar-label category-label">{p.name}</span>
+          {stock.length === 0
+            ? <p className="small-text">No products in database yet.</p>
+            : (
+              <div className="barchart small-chart">
+                {stock.map(p => (
+                  <div className="bar-item" key={p.id} title={`${p.name}: Balance ${p.balance}`}>
+                    <span className="bar-value">{p.balance}</span>
+                    <div className="bars">
+                      <div className="bar" style={{ height: (p.receive / maxStock * 100) + '%' }}></div>
+                      <div className="bar gold-bar" style={{ height: (p.sold / maxStock * 100) + '%' }}></div>
+                    </div>
+                    <span className="bar-label category-label">{p.name}</span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
           <p className="small-text">Stock value: <strong>{money(stockValue)}</strong></p>
         </div>
       </div>
@@ -382,14 +435,16 @@ function DashboardPage({
           <div className="panel-header"><h3>Purchase QTY by Product</h3>
             <span className="chart-total">{purchaseQty} pcs</span></div>
           <div className="h-bars">
-            {purchaseProducts.map((p, i) => (
-              <div className="h-row" key={p.product}>
-                <div className="h-top"><span>{p.product}</span><strong>{p.qty} • {usd(p.amount)}</strong></div>
-                <div className="h-track">
-                  <div style={{ width: (p.qty / maxPurchaseQty * 100) + '%', background: COLORS[i % COLORS.length] }}></div>
+            {purchaseProducts.length === 0
+              ? <p className="small-text">No purchase data yet.</p>
+              : purchaseProducts.map((p, i) => (
+                <div className="h-row" key={p.product}>
+                  <div className="h-top"><span>{p.product}</span><strong>{p.qty} • {usd(p.amount)}</strong></div>
+                  <div className="h-track">
+                    <div style={{ width: (p.qty / maxPurchaseQty * 100) + '%', background: COLORS[i % COLORS.length] }}></div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
           </div>
         </div>
 
@@ -414,9 +469,7 @@ function DashboardPage({
         filterPayment={filterPayment} setFilterPayment={setFilterPayment}
         onExport={() => exportCSV('expenses.csv', filteredExpenses)} />
 
-      <ExpenseTable expenses={filteredExpenses}
-        remove={(id) => confirm('Delete?') && setExpenses(expenses.filter(e => e.id !== id))}
-        title="Recent Expenses" />
+      <ExpenseTable expenses={filteredExpenses} remove={deleteExpense} title="Recent Expenses" />
     </section>
   )
 }
@@ -442,17 +495,16 @@ function Toolbar({ search, setSearch, filterMonth, setFilterMonth, filterPayment
   )
 }
 
-function EntryPage({ expenses, setExpenses, ...toolbar }) {
+function EntryPage({ expenses, addExpense, deleteExpense, ...toolbar }) {
   const empty = { vendor: '', description: '', category: '', payment: 'Cash',
     amount: '', paid: '', date: today(), month: thisMonth(), notes: '' }
   const [form, setForm] = useState(empty)
   const handle = e => setForm({ ...form, [e.target.name]: e.target.value })
 
-  const save = () => {
+  const save = async () => {
     if (!form.category.trim()) return alert('Enter Category')
     if (!form.amount) return alert('Enter Amount')
-    setExpenses(prev => [{ ...form, category: form.category.trim(),
-      id: Date.now(), balance: +form.amount - +form.paid }, ...prev])
+    await addExpense(form)
     setForm(empty)
   }
 
@@ -486,8 +538,7 @@ function EntryPage({ expenses, setExpenses, ...toolbar }) {
       </div>
 
       <Toolbar {...toolbar} onExport={() => exportCSV('expenses.csv', expenses)} />
-      <ExpenseTable expenses={expenses} title="Expenses List"
-        remove={(id) => confirm('Delete?') && setExpenses(prev => prev.filter(e => e.id !== id))} />
+      <ExpenseTable expenses={expenses} title="Expenses List" remove={deleteExpense} />
     </section>
   )
 }
@@ -496,7 +547,7 @@ function Field({ label, children }) {
   return <div className="l-in"><label>{label}</label>{children}</div>
 }
 
-function PurchasePage({ purchases, setPurchases }) {
+function PurchasePage({ purchases, addPurchase, deletePurchase }) {
   const RATE = 75
   const empty = {
     date: today(), vendor: '', invoice: '', product: '',
@@ -541,17 +592,11 @@ function PurchasePage({ purchases, setPurchases }) {
     !search || JSON.stringify(p).toLowerCase().includes(search.toLowerCase())
   )
 
-  const save = () => {
+  const save = async () => {
     if (!form.product.trim()) return alert('Enter Production / Product')
     if (!form.qty || !form.perUnit) return alert('Enter Per Unit and QTY')
-    setPurchases([{ ...form, id: Date.now(), amount: Math.round(amount) }, ...purchases])
+    await addPurchase(form, amount)
     setForm(empty)
-    alert('Purchase saved')
-  }
-
-  const remove = (id) => {
-    if (confirm('Delete this purchase?'))
-      setPurchases(purchases.filter(p => p.id !== id))
   }
 
   return (
@@ -629,7 +674,7 @@ function PurchasePage({ purchases, setPurchases }) {
           usd(p.perUnit), p.qty, usd(p.amount), usd(p.paid), usd(p.balance),
           p.month, usd(p.shipment), usd(p.loading), usd(p.offloading),
           usd(p.clearing), usd(p.totalCost),
-          <button className="delete" onClick={() => remove(p.id)}>Delete</button>
+          <button className="delete" onClick={() => deletePurchase(p.id)}>Delete</button>
         ])}
         onExport={() => exportCSV('purchases.csv', filtered)} />
     </section>
@@ -651,8 +696,7 @@ function ReportsPage({ totals, stock, chart }) {
         <div className="panel">
           <div className="panel-header"><h3>Business Summary</h3></div>
           <div className="summary">
-            <div><span>Total Sales Amount</span><strong>{money(totals.salesAmount)}</strong></div>
-            <div><span>Customer Balance Owing</span><strong>{money(totals.salesBalance)}</strong></div>
+            <div><span>Total Sales Collected</span><strong>{money(totals.salesPaid)}</strong></div>
             <div><span>Total Expenses Amount</span><strong>{money(totals.expAmount)}</strong></div>
             <div><span>Expense Balance Owing</span><strong>{money(totals.expBalance)}</strong></div>
             <div><span>Purchase Total Cost</span><strong>{usd(totals.purchaseCost)}</strong></div>
@@ -664,8 +708,10 @@ function ReportsPage({ totals, stock, chart }) {
         <div className="panel">
           <div className="panel-header"><h3>Top Expense Categories</h3></div>
           <div className="category-list" style={{ marginTop: 0, paddingTop: 0, borderTop: 0 }}>
-            {chart.filter(c => c.total > 0).sort((a, b) => b.total - a.total)
-              .map(c => <div key={c.cat}><span>{c.cat}</span><strong>{money(c.total)}</strong></div>)}
+            {chart.filter(c => c.total > 0).length === 0
+              ? <div><span>No expense data yet</span><strong>{money(0)}</strong></div>
+              : chart.filter(c => c.total > 0).sort((a, b) => b.total - a.total)
+                .map(c => <div key={c.cat}><span>{c.cat}</span><strong>{money(c.total)}</strong></div>)}
           </div>
         </div>
       </div>
