@@ -8,4 +8,8 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react()],
+  base: "./",
+  build: {
+    outDir: "dist"
+  }
 })

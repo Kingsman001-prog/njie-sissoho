@@ -10,11 +10,25 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "electron": "electron .",
-    "start": "vite build && electron ."
+    "start": "vite build && electron .",
+    "dist": "vite build && electron-builder"
+  },
+  "build": {
+    "appId": "com.njie.sissoho",
+    "productName": "Njie Sissoho",
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/favicon.ico",
+      "target": "nsis"
+    }
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
-    "better-sqlite3": "^13.2.0",
+    "bcryptjs": "^3.0.3",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "react": "^19.3.1",
@@ -32,6 +46,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "concurrently": "^10.1.0",
     "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "eslint": "^10.15.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",

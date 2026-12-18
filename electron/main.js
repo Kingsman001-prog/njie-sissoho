@@ -10,6 +10,8 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1200,
     height: 800,
+    icon: path.join(__dirname, '../build/favicon.ico'),
+    title: "Njie & Sissoho Enterprise",
     autoHideMenuBar: true, // ✅ Hides menu bar, press Alt to show it temporarily
     webPreferences: {
       contextIsolation: false,
@@ -21,12 +23,8 @@ function createWindow() {
   win.setMenu(null);
   Menu.setApplicationMenu(null);
 
-  if (isDev) {
-    win.loadURL("http://localhost:5173");
-    // win.webContents.openDevTools(); // Uncomment this only when debugging blank page
-  } else {
-    win.loadFile(path.join(__dirname, '../dist/index.html'));
-  }
+  win.loadFile(path.join(__dirname, '../dist/index.html'));
+  
 }
 
 app.whenReady().then(() => {

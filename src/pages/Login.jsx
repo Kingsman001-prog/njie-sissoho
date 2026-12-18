@@ -11,7 +11,13 @@ export default function Login({ onLogin, onGoToSignup }) {
     e.preventDefault();
     setMessage("");
     const value = input.trim();
-    if (!value) return setMessage("Enter Email or Employee Code");
+    if (!value) {
+      setMessage("Enter Email or Employee Code");
+      setTimeout(() => {
+        setMessage("")
+      }, 3000)
+      return;
+    }
 
     // ✅ FIX: Try BOTH email AND code in ONE query - no .single() error
     // If input is EMP-XXXX -> finds employee by login_code
@@ -24,7 +30,12 @@ export default function Login({ onLogin, onGoToSignup }) {
     if (error) return setMessage("Login failed: " + error.message);
     if (!users || users.length === 0) {
       // ✅ FIX: Don't say "Please Sign Up" for Employee - Employee never signs up
-      return setMessage("No account found. Ask CEO for your correct Code / Email.");
+      setMessage("No account found. Ask CEO for your correct Code / Email.");
+      setTimeout(() => {
+        setMessage("")
+      }, 5000)
+      return;
+      
     }
 
     const user = users[0];
@@ -72,7 +83,7 @@ export default function Login({ onLogin, onGoToSignup }) {
               onChange={e=>setPassword(e.target.value)}
             />
             <button type="submit">Login</button>
-            <div className="message">{message}</div>
+            <div className="message" style={{color: message.includes("No")|| message.includes("Enter") ? "red" : "green", textAlign: "center", fontSize: "12px", background: message.includes("No") || message.includes("Enter") && "#e205056e", padding: "12px", borderRadius: "12px"}}>{message}</div>
             {/* ❌ REMOVED "Please Sign Up" link for Employee - Only CEO signs up once, and App already handles that */}
             <p style={{textAlign:'center', fontSize:'12px', color:'#94a3b8'}}>
               Employee? Ask CEO for your EMP code on WhatsApp.
