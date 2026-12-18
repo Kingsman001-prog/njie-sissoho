@@ -52,10 +52,19 @@ export default function App() {
     localStorage.removeItem("ns-user");
     setShowSignup(false);
   };
+  
 
   if (loading) {
     return (
-      <div style={{ padding: 40, textAlign: "center", fontFamily: "Arial" }}>
+      <div style={{ padding: 40, textAlign: "center", 
+        fontFamily: "Arial", width: "100%", height: '100vh', 
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: "3rem",
+        fontWeight: "900"
+
+      }}>
         Loading Njie & Sissoho...
       </div>
     );
